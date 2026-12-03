@@ -26,6 +26,22 @@ const BRAND_COLORS: Record<string, string> = {
   bolt: "#34D186",
   streetcars: "#197DF1",
   veezu: "#E11D48",
+  "addison-lee": "#111827",
+  "take-me": "#2563EB",
+  dg: "#DC2626",
+  nearby: "#7C3AED",
+  glasgo: "#0F766E",
+  skyline: "#0284C7",
+  alpha: "#C2410C",
+  delta: "#1D4ED8",
+  fonacab: "#BE185D",
+  gett: "#F59E0B",
+  "free-now": "#EA580C",
+  minicabit: "#4F46E5",
+  "huddersfield-taxis": "#365314",
+  "star-cars": "#B45309",
+  "001": "#334155",
+  boro: "#0E7490",
 };
 
 type Props = {

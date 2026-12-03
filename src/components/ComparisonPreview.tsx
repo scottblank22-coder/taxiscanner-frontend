@@ -19,6 +19,22 @@ const PROVIDER_LOGOS: Record<string, string> = {
   bolt: "/images/companies/bolt.png",
   streetcars: "/images/companies/streetcars.png",
   veezu: "/images/companies/veezu.png",
+  "addison-lee": "/images/companies/addison-lee.png",
+  "take-me": "/images/companies/take-me.png",
+  dg: "/images/companies/dg.png",
+  nearby: "/images/companies/nearby.png",
+  glasgo: "/images/companies/glasgo.png",
+  skyline: "/images/companies/skyline.png",
+  alpha: "/images/companies/alpha.png",
+  delta: "/images/companies/delta.jpg",
+  fonacab: "/images/companies/fonacab.png",
+  gett: "/images/companies/gett.jpg",
+  "free-now": "/images/companies/free-now.png",
+  minicabit: "/images/companies/minicabit.jpg",
+  "huddersfield-taxis": "/images/companies/huddersfield-taxis.png",
+  "star-cars": "/images/companies/star-cars.png",
+  "001": "/images/companies/001.png",
+  boro: "/images/companies/boro.png",
 };
 
 const PROVIDER_COLORS: Record<string, string> = {
@@ -26,6 +42,22 @@ const PROVIDER_COLORS: Record<string, string> = {
   bolt: "#34D186",
   streetcars: "#197DF1",
   veezu: "#0ABCA5",
+  "addison-lee": "#111827",
+  "take-me": "#2563EB",
+  dg: "#DC2626",
+  nearby: "#7C3AED",
+  glasgo: "#0F766E",
+  skyline: "#0284C7",
+  alpha: "#C2410C",
+  delta: "#1D4ED8",
+  fonacab: "#BE185D",
+  gett: "#F59E0B",
+  "free-now": "#EA580C",
+  minicabit: "#4F46E5",
+  "huddersfield-taxis": "#365314",
+  "star-cars": "#B45309",
+  "001": "#334155",
+  boro: "#0E7490",
 };
 
 type PreviewRow = {
@@ -313,7 +345,7 @@ function ComparisonSkeleton() {
               marginTop: "12px",
             }}
           >
-            Checking Uber, Bolt, StreetCars & Veezu fares for your route
+            Checking fares from 20 taxi firms for your route
           </p>
         </div>
 
