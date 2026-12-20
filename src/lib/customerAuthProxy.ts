@@ -9,6 +9,7 @@ type AuthPayload = {
   token?: string;
   remember?: boolean;
   user?: { id: number; name: string; email: string } | null;
+  reset_url?: string;
 };
 
 export async function callCustomerAuth(

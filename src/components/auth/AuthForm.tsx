@@ -10,7 +10,13 @@ const FONT = "'Noto Sans JP', 'LINE Seed JP', 'Plus Jakarta Sans', system-ui, sa
 
 type AuthMode = "login" | "signup";
 
-export function AuthForm({ mode }: { mode: AuthMode }) {
+export function AuthForm({
+  mode,
+  passwordReset = false,
+}: {
+  mode: AuthMode;
+  passwordReset?: boolean;
+}) {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   const [name, setName] = useState("");
@@ -206,14 +212,35 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         )}
 
         {mode === "login" && (
-          <label style={{ display: "flex", alignItems: "center", gap: "8px", color: "#475569", fontSize: "14px" }}>
-            <input
-              type="checkbox"
-              checked={rememberMe}
-              onChange={(event) => setRememberMe(event.target.checked)}
-            />
-            Keep me signed in
-          </label>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+            <label style={{ display: "flex", alignItems: "center", gap: "8px", color: "#475569", fontSize: "14px" }}>
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(event) => setRememberMe(event.target.checked)}
+              />
+              Keep me signed in
+            </label>
+            <Link href="/forgot-password" style={{ color: "#197DF1", fontWeight: 700, fontSize: "14px", textDecoration: "none" }}>
+              Change password?
+            </Link>
+          </div>
+        )}
+
+        {passwordReset && !error && (
+          <p
+            style={{
+              margin: 0,
+              padding: "10px 12px",
+              borderRadius: "10px",
+              background: "#ECFDF3",
+              color: "#166534",
+              fontSize: "14px",
+              fontWeight: 600,
+            }}
+          >
+            Your password has been updated. Log in with your new password.
+          </p>
         )}
 
         {error && (

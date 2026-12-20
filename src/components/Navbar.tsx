@@ -241,6 +241,20 @@ export function Navbar() {
                   <div style={{ padding: "8px 10px", color: "#64748B", fontSize: "12px" }}>
                     {session?.user?.email}
                   </div>
+                  <Link
+                    href="/change-password"
+                    onClick={() => setAccountOpen(false)}
+                    style={{
+                      display: "block",
+                      padding: "10px",
+                      borderRadius: "8px",
+                      fontWeight: 700,
+                      color: "#0F172A",
+                      textDecoration: "none",
+                    }}
+                  >
+                    Change password
+                  </Link>
                   <button
                     type="button"
                     onClick={handleSignOut}
@@ -412,10 +426,24 @@ export function Navbar() {
               {!isPending && userName && (
                 <div style={{ padding: "8px 12px" }}>
                   <div style={{ fontWeight: 700, fontSize: "16px", color: "#0F172A" }}>{userName}</div>
+                  <Link
+                    href="/change-password"
+                    onClick={() => setOpen(false)}
+                    style={{
+                      display: "inline-block",
+                      marginTop: "8px",
+                      color: "#197DF1",
+                      fontWeight: 700,
+                      textDecoration: "none",
+                    }}
+                  >
+                    Change password
+                  </Link>
                   <button
                     type="button"
                     onClick={handleSignOut}
                     style={{
+                      display: "block",
                       marginTop: "8px",
                       border: "none",
                       background: "transparent",

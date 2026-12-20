@@ -120,6 +120,74 @@ async function signInEmail(input: {
   return { data: { user: data.user } };
 }
 
+async function changePassword(input: {
+  currentPassword: string;
+  password: string;
+}): Promise<AuthResult & { message?: string }> {
+  const response = await fetch("/api/auth/change-password", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      current_password: input.currentPassword,
+      password: input.password,
+      password_confirmation: input.password,
+    }),
+  });
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    return { error: { message: data?.error?.message || data?.message || "Could not change your password." } };
+  }
+
+  return { message: data?.message };
+}
+
+async function requestPasswordReset(email: string): Promise<AuthResult & { message?: string; resetUrl?: string }> {
+  const response = await fetch("/api/auth/forgot-password", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    return { error: { message: data?.error?.message || data?.message || "Could not start a password reset." } };
+  }
+
+  return {
+    message: data?.message,
+    resetUrl: typeof data?.reset_url === "string" ? data.reset_url : undefined,
+  };
+}
+
+async function resetPassword(input: {
+  email: string;
+  token: string;
+  password: string;
+}): Promise<AuthResult & { message?: string }> {
+  const response = await fetch("/api/auth/reset-password", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: input.email,
+      token: input.token,
+      password: input.password,
+      password_confirmation: input.password,
+    }),
+  });
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    return { error: { message: data?.error?.message || data?.message || "This reset link is invalid or has expired." } };
+  }
+
+  notifyAuthChanged();
+  return { message: data?.message };
+}
+
 async function signOut() {
   await fetch("/api/auth/logout", {
     method: "POST",
@@ -132,6 +200,9 @@ export const authClient = {
   useSession,
   signUp: { email: signUpEmail },
   signIn: { email: signInEmail },
+  changePassword,
+  requestPasswordReset,
+  resetPassword,
   signOut,
 };
 
