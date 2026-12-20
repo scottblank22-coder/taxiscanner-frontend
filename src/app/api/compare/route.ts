@@ -170,7 +170,10 @@ export async function POST(request: Request) {
 
     // 3. Send final payload to backend compare API.
     // If the configured local backend is down, retry the live API.
-    let { upstream, rawText, base } = await postCompareWithFallback(payload);
+    const compareResult = await postCompareWithFallback(payload);
+    let upstream = compareResult.upstream;
+    const rawText = compareResult.rawText;
+    const base = compareResult.base;
     let data = parseJsonSafely(rawText);
 
     // Graceful fallback: if upstream failed with resolved names, retry with original query strings
