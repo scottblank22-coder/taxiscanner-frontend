@@ -8,6 +8,8 @@ import { trustItems } from "@/lib/data";
 import { Navbar } from "@/components/Navbar";
 import { CompareRequest } from "@/lib/compareApi";
 import { PlaceAutocompleteInput } from "@/components/PlaceAutocompleteInput";
+import { rememberRecentPlace, setRecentSearchOwner } from "@/lib/recentPlaces";
+import { authClient } from "@/lib/auth-client";
 
 const FONT = "'Noto Sans JP', 'LINE Seed JP', 'Plus Jakarta Sans', system-ui, sans-serif";
 
@@ -355,6 +357,11 @@ export function HeroSection({
   const [bookingMode, setBookingMode] = useState<"now" | "later">("now");
   const [passengers, setPassengers] = useState<number>(4);
   const [localError, setLocalError] = useState<string | null>(null);
+  const { data: session, isPending } = authClient.useSession();
+
+  useEffect(() => {
+    setRecentSearchOwner(isPending ? "pending" : session?.user?.id ?? null);
+  }, [isPending, session?.user?.id]);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -367,6 +374,20 @@ export function HeroSection({
     }
 
     setLocalError(null);
+    rememberRecentPlace({
+      name: pickupCoords?.name || pickupValue,
+      subtitle: pickupValue,
+      fullAddress: pickupValue,
+      lat: pickupCoords?.lat ?? null,
+      lon: pickupCoords?.lon ?? null,
+    });
+    rememberRecentPlace({
+      name: dropoffCoords?.name || dropoffValue,
+      subtitle: dropoffValue,
+      fullAddress: dropoffValue,
+      lat: dropoffCoords?.lat ?? null,
+      lon: dropoffCoords?.lon ?? null,
+    });
     await onCompare?.({
       pickup: pickupValue,
       dropoff: dropoffValue,
@@ -543,7 +564,7 @@ export function HeroSection({
                     padding: "26px 30px 22px",
                     gap: "16px",
                   }}
-                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.1fr_1.1fr_auto_auto_auto] items-end"
+                  className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1.1fr_1.1fr_auto_auto_auto] items-end"
                 >
                   {/* Pickup Location */}
                   <PlaceAutocompleteInput
@@ -624,7 +645,7 @@ export function HeroSection({
                   {/* Submit button */}
                   <div style={{ alignSelf: "end" }}>
                     <span
-                      className="text-[12px] lg:text-[13px] xxl:text-[17px] hidden lg:block"
+                      className="text-[12px] lg:text-[13px] xxl:text-[17px] hidden xl:block"
                       style={{ ...labelStyle, visibility: "hidden" }}
                     >
                       Action
@@ -638,7 +659,7 @@ export function HeroSection({
                           : { scale: 1.04, boxShadow: "0 8px 24px rgba(25, 125, 241, 0.4)" }
                       }
                       whileTap={comparing ? undefined : { scale: 0.96 }}
-                      className="text-[13px] lg:text-[14px] xxl:text-[16px] w-full lg:w-auto"
+                      className="text-[13px] lg:text-[14px] xxl:text-[16px] w-full xl:w-auto"
                       style={{
                         height: "51px",
                         padding: "0 24px",

@@ -1,9 +1,66 @@
 import { NextResponse } from "next/server";
 import { geocodeWithPhoton } from "@/lib/photon";
 
-const DEFAULT_BASE =
-  process.env.COMPARE_API_BASE ||
-  "https://taxiscannerbackend.vercel.app/api/v1/";
+const LIVE_COMPARE_BASE = "https://taxiscanner-backend.vercel.app/api/v1";
+
+function normalizeBase(value: string): string {
+  return value.replace(/\/+$/, "");
+}
+
+function compareApiBases(): string[] {
+  const configured = normalizeBase(
+    process.env.COMPARE_API_BASE || LIVE_COMPARE_BASE
+  );
+  return configured === LIVE_COMPARE_BASE
+    ? [configured]
+    : [configured, LIVE_COMPARE_BASE];
+}
+
+function friendlyCompareError(error: unknown): string {
+  const raw = error instanceof Error ? error.message : "Failed to compare prices";
+  if (/fetch failed|ECONNREFUSED|ENOTFOUND|network|unavailable/i.test(raw)) {
+    return "Could not reach the quote service. Please try again in a moment.";
+  }
+  return raw;
+}
+
+async function postCompare(
+  base: string,
+  payload: unknown
+): Promise<{ upstream: Response; rawText: string }> {
+  const upstream = await fetch(`${base}/compare`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      "ngrok-skip-browser-warning": "true",
+    },
+    body: JSON.stringify(payload),
+    cache: "no-store",
+  });
+
+  const rawText = await upstream.text().catch(() => "");
+  return { upstream, rawText };
+}
+
+async function postCompareWithFallback(
+  payload: unknown
+): Promise<{ upstream: Response; rawText: string; base: string }> {
+  let lastError: unknown = null;
+
+  for (const base of compareApiBases()) {
+    try {
+      const result = await postCompare(base, payload);
+      return { ...result, base };
+    } catch (error) {
+      lastError = error;
+    }
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("Quote service unavailable");
+}
 
 type CompareApiResponse = {
   success?: boolean;
@@ -97,6 +154,10 @@ export async function POST(request: Request) {
       dropoff_name: dropoffGeo?.name || dropoff,
       pickup_formatted_address: pickupGeo?.formatted_address || pickup,
       dropoff_formatted_address: dropoffGeo?.formatted_address || dropoff,
+      pickup_city: pickupGeo?.city ?? null,
+      dropoff_city: dropoffGeo?.city ?? null,
+      pickup_postcode: pickupGeo?.postcode ?? null,
+      dropoff_postcode: dropoffGeo?.postcode ?? null,
 
       pickup_coordinates: pickupGeo
         ? { latitude: pickupGeo.lat, longitude: pickupGeo.lon }
@@ -107,21 +168,9 @@ export async function POST(request: Request) {
       passengers: typeof body?.passengers === "number" ? body.passengers : 4,
     };
 
-    const base = DEFAULT_BASE.replace(/\/$/, "");
-
-    // 3. Send final payload to backend compare API
-    let upstream = await fetch(`${base}/compare`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        "ngrok-skip-browser-warning": "true",
-      },
-      body: JSON.stringify(payload),
-      cache: "no-store",
-    });
-
-    const rawText = await upstream.text().catch(() => "");
+    // 3. Send final payload to backend compare API.
+    // If the configured local backend is down, retry the live API.
+    let { upstream, rawText, base } = await postCompareWithFallback(payload);
     let data = parseJsonSafely(rawText);
 
     // Graceful fallback: if upstream failed with resolved names, retry with original query strings
@@ -133,22 +182,11 @@ export async function POST(request: Request) {
           dropoff,
         };
 
-        const retryUpstream = await fetch(`${base}/compare`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-            "ngrok-skip-browser-warning": "true",
-          },
-          body: JSON.stringify(fallbackPayload),
-          cache: "no-store",
-        });
+        const retry = await postCompare(base, fallbackPayload);
+        const retryData = parseJsonSafely(retry.rawText);
 
-        const retryText = await retryUpstream.text().catch(() => "");
-        const retryData = parseJsonSafely(retryText);
-
-        if (retryUpstream.ok && retryData?.success) {
-          upstream = retryUpstream;
+        if (retry.upstream.ok && retryData?.success) {
+          upstream = retry.upstream;
           data = retryData;
         }
       }
@@ -190,8 +228,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json(data);
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Failed to compare prices";
-    return NextResponse.json({ success: false, message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, message: friendlyCompareError(error) },
+      { status: 500 }
+    );
   }
 }

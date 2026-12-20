@@ -8,7 +8,7 @@ export function getBackendApiBase(): string {
   const raw =
     process.env.BACKEND_API_BASE ||
     process.env.COMPARE_API_BASE ||
-    "https://taxiscannerbackend.vercel.app/api/v1/";
+    "https://taxiscanner-backend.vercel.app/api/v1/";
   return raw.replace(/\/+$/, "") + "/";
 }
 

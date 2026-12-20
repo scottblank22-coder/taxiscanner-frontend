@@ -3,11 +3,20 @@
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
-import { Loader2, MapPin, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Clock3, Loader2, MapPin, X } from "lucide-react";
 import { PlaceSuggestion } from "@/app/api/places/route";
+import {
+  clearRecentPlaces,
+  readRecentPlaces,
+  rememberRecentPlace,
+  RECENT_PLACES_EVENT,
+  type RecentPlace,
+} from "@/lib/recentPlaces";
 
 const FONT =
   "'Noto Sans JP', 'LINE Seed JP', 'Plus Jakarta Sans', system-ui, sans-serif";
@@ -40,29 +49,72 @@ export function PlaceAutocompleteInput({
   disabled = false,
 }: PlaceAutocompleteProps) {
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
+  const [recentPlaces, setRecentPlaces] = useState<RecentPlace[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const showingRecents = value.trim().length < 2;
+  const visibleItems = showingRecents ? recentPlaces : suggestions;
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputBoxRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const activeFetchAbortRef = useRef<AbortController | null>(null);
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties | null>(null);
+  const menuOpen =
+    isOpen && (showingRecents ? recentPlaces.length > 0 : value.trim().length >= 2);
 
   // Close dropdown when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
+      const target = event.target as Node;
+      if (containerRef.current?.contains(target) || menuRef.current?.contains(target)) {
+        return;
       }
+      setIsOpen(false);
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
+
+  useLayoutEffect(() => {
+    if (!menuOpen) {
+      setMenuStyle(null);
+      return;
+    }
+
+    const updatePosition = () => {
+      const anchor = inputBoxRef.current;
+      if (!anchor) return;
+      const rect = anchor.getBoundingClientRect();
+      const width = Math.min(Math.max(rect.width, 280), window.innerWidth - 24);
+      const left = Math.min(Math.max(12, rect.left), window.innerWidth - width - 12);
+      const spaceBelow = window.innerHeight - rect.bottom - 16;
+      const spaceAbove = rect.top - 16;
+      const openUp = spaceBelow < 220 && spaceAbove > spaceBelow;
+      const available = openUp ? spaceAbove : spaceBelow;
+      setMenuStyle({
+        position: "fixed",
+        left,
+        width,
+        top: openUp ? undefined : rect.bottom + 8,
+        bottom: openUp ? window.innerHeight - rect.top + 8 : undefined,
+        maxHeight: Math.max(180, Math.min(340, available - 8)),
+        zIndex: 400,
+      });
+    };
+
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [menuOpen, recentPlaces.length, suggestions.length, value]);
 
   // Fetch suggestions with debouncing
   useEffect(() => {
@@ -115,24 +167,50 @@ export function PlaceAutocompleteInput({
     };
   }, [value, isOpen]);
 
+  const refreshRecents = useCallback(() => {
+    setRecentPlaces(readRecentPlaces());
+  }, []);
+
+  useEffect(() => {
+    refreshRecents();
+    window.addEventListener(RECENT_PLACES_EVENT, refreshRecents);
+    window.addEventListener("storage", refreshRecents);
+    return () => {
+      window.removeEventListener(RECENT_PLACES_EVENT, refreshRecents);
+      window.removeEventListener("storage", refreshRecents);
+    };
+  }, [refreshRecents]);
+
   const handleSelect = useCallback(
-    (item: PlaceSuggestion) => {
+    (item: PlaceSuggestion | RecentPlace) => {
       const selectedValue = item.fullAddress || item.name;
       onChange(selectedValue);
-      onSelectCoords?.({
-        lat: item.lat,
-        lon: item.lon,
+      if (typeof item.lat === "number" && typeof item.lon === "number") {
+        onSelectCoords?.({
+          lat: item.lat,
+          lon: item.lon,
+          name: item.name,
+        });
+      } else {
+        onSelectCoords?.(null);
+      }
+      rememberRecentPlace({
         name: item.name,
+        subtitle: "subtitle" in item ? item.subtitle || "" : "",
+        fullAddress: selectedValue,
+        lat: typeof item.lat === "number" ? item.lat : null,
+        lon: typeof item.lon === "number" ? item.lon : null,
       });
+      refreshRecents();
       setIsOpen(false);
       setSuggestions([]);
     },
-    [onChange, onSelectCoords]
+    [onChange, onSelectCoords, refreshRecents]
   );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!isOpen || suggestions.length === 0) {
-      if (e.key === "ArrowDown" && suggestions.length > 0) {
+    if (!isOpen || visibleItems.length === 0) {
+      if (e.key === "ArrowDown" && visibleItems.length > 0) {
         setIsOpen(true);
         e.preventDefault();
       }
@@ -142,17 +220,17 @@ export function PlaceAutocompleteInput({
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setHighlightedIndex((prev) =>
-        prev < suggestions.length - 1 ? prev + 1 : 0
+        prev < visibleItems.length - 1 ? prev + 1 : 0
       );
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setHighlightedIndex((prev) =>
-        prev > 0 ? prev - 1 : suggestions.length - 1
+        prev > 0 ? prev - 1 : visibleItems.length - 1
       );
     } else if (e.key === "Enter") {
-      if (highlightedIndex >= 0 && highlightedIndex < suggestions.length) {
+      if (highlightedIndex >= 0 && highlightedIndex < visibleItems.length) {
         e.preventDefault();
-        handleSelect(suggestions[highlightedIndex]);
+        handleSelect(visibleItems[highlightedIndex]);
       }
     } else if (e.key === "Escape") {
       setIsOpen(false);
@@ -164,7 +242,8 @@ export function PlaceAutocompleteInput({
     onChange("");
     onSelectCoords?.(null);
     setSuggestions([]);
-    setIsOpen(false);
+    refreshRecents();
+    setIsOpen(readRecentPlaces().length > 0);
     inputRef.current?.focus();
   };
 
@@ -177,7 +256,7 @@ export function PlaceAutocompleteInput({
         >
           {label}
         </span>
-        <div style={{ position: "relative" }}>
+        <div ref={inputBoxRef} style={{ position: "relative" }}>
           {/* Leading Icon */}
           <div
             style={{
@@ -204,8 +283,17 @@ export function PlaceAutocompleteInput({
               onChange(e.target.value);
               setIsOpen(true);
             }}
+            onMouseDown={() => {
+              window.dispatchEvent(new Event("taxiscanner:close-nav"));
+              refreshRecents();
+              if (value.trim().length >= 2 || readRecentPlaces().length > 0) {
+                setIsOpen(true);
+              }
+            }}
             onFocus={() => {
-              if (value.trim().length >= 2) {
+              window.dispatchEvent(new Event("taxiscanner:close-nav"));
+              refreshRecents();
+              if (value.trim().length >= 2 || readRecentPlaces().length > 0) {
                 setIsOpen(true);
               }
             }}
@@ -262,27 +350,134 @@ export function PlaceAutocompleteInput({
         </div>
       </label>
 
-      {/* Autocomplete Dropdown */}
-      {isOpen && value.trim().length >= 2 && (
+      {/* Recent searches, then live place suggestions */}
+      {menuOpen && menuStyle && typeof document !== "undefined" && createPortal(
         <div
+          ref={menuRef}
+          role="listbox"
           style={{
-            position: "absolute",
-            top: "calc(100% + 6px)",
-            left: 0,
-            right: 0,
+            ...menuStyle,
             background: "#FFFFFF",
-            borderRadius: "12px",
+            borderRadius: "14px",
             boxShadow:
-              "0 12px 32px -4px rgba(15, 23, 42, 0.15), 0 4px 12px -2px rgba(15, 23, 42, 0.08)",
-            border: "1.5px solid #E2E8F0",
-            maxHeight: "280px",
+              "0 18px 40px -12px rgba(15, 23, 42, 0.28), 0 6px 16px -8px rgba(15, 23, 42, 0.16)",
+            border: "1px solid #E2E8F0",
             overflowY: "auto",
-            zIndex: 100,
-            padding: "6px 0",
+            padding: "8px 0",
             fontFamily: FONT,
           }}
         >
-          {suggestions.length > 0 ? (
+          {showingRecents ? (
+            <>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  padding: "6px 16px 8px",
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    letterSpacing: "0.04em",
+                    color: "#64748B",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Recent searches
+                </span>
+                <button
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    clearRecentPlaces();
+                    setRecentPlaces([]);
+                    setIsOpen(false);
+                  }}
+                  style={{
+                    border: "none",
+                    background: "transparent",
+                    color: "#197DF1",
+                    fontSize: "12px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    padding: 0,
+                  }}
+                >
+                  Clear
+                </button>
+              </div>
+              {recentPlaces.map((item, index) => {
+                const isHighlighted = index === highlightedIndex;
+                return (
+                  <div
+                    key={`${item.fullAddress}-${item.savedAt}`}
+                    onMouseEnter={() => setHighlightedIndex(index)}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      handleSelect(item);
+                    }}
+                    style={{
+                      padding: "11px 16px",
+                      cursor: "pointer",
+                      background: isHighlighted ? "#F0F7FF" : "transparent",
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: "12px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        marginTop: "2px",
+                        flexShrink: 0,
+                        width: "28px",
+                        height: "28px",
+                        borderRadius: "8px",
+                        background: isHighlighted ? "#E0F0FE" : "#F1F5F9",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <Clock3
+                        size={14}
+                        color={isHighlighted ? "#197DF1" : "#64748B"}
+                      />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div
+                        style={{
+                          fontWeight: 700,
+                          fontSize: "14px",
+                          lineHeight: "135%",
+                          color: "#0F172A",
+                          overflowWrap: "anywhere",
+                        }}
+                      >
+                        {item.name}
+                      </div>
+                      {(item.subtitle || item.fullAddress) !== item.name && (
+                        <div
+                          style={{
+                            fontWeight: 400,
+                            fontSize: "12.5px",
+                            lineHeight: "140%",
+                            color: "#64748B",
+                            marginTop: "3px",
+                            overflowWrap: "anywhere",
+                          }}
+                        >
+                          {item.subtitle || item.fullAddress}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </>
+          ) : suggestions.length > 0 ? (
             suggestions.map((item, index) => {
               const isHighlighted = index === highlightedIndex;
               return (
@@ -290,30 +485,26 @@ export function PlaceAutocompleteInput({
                   key={`${item.fullAddress}-${index}`}
                   onMouseEnter={() => setHighlightedIndex(index)}
                   onMouseDown={(e) => {
-                    // prevent input onBlur before click registers
                     e.preventDefault();
                     handleSelect(item);
                   }}
                   style={{
-                    padding: "10px 14px",
+                    padding: "11px 16px",
                     cursor: "pointer",
                     background: isHighlighted ? "#F0F7FF" : "transparent",
-                    borderLeft: isHighlighted
-                      ? "3px solid #197DF1"
-                      : "3px solid transparent",
                     display: "flex",
                     alignItems: "flex-start",
-                    gap: "10px",
+                    gap: "12px",
                     transition: "background 0.15s ease",
                   }}
                 >
                   <div
                     style={{
-                      marginTop: "3px",
+                      marginTop: "2px",
                       flexShrink: 0,
-                      width: "20px",
-                      height: "20px",
-                      borderRadius: "6px",
+                      width: "28px",
+                      height: "28px",
+                      borderRadius: "8px",
                       background: isHighlighted ? "#E0F0FE" : "#F1F5F9",
                       display: "flex",
                       alignItems: "center",
@@ -321,20 +512,18 @@ export function PlaceAutocompleteInput({
                     }}
                   >
                     <MapPin
-                      size={13}
+                      size={14}
                       color={isHighlighted ? "#197DF1" : "#64748B"}
                     />
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div
                       style={{
-                        fontWeight: 600,
-                        fontSize: "13.5px",
-                        lineHeight: "130%",
+                        fontWeight: 700,
+                        fontSize: "14px",
+                        lineHeight: "135%",
                         color: "#0F172A",
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
+                        overflowWrap: "anywhere",
                       }}
                     >
                       {item.name}
@@ -343,13 +532,11 @@ export function PlaceAutocompleteInput({
                       <div
                         style={{
                           fontWeight: 400,
-                          fontSize: "12px",
-                          lineHeight: "130%",
+                          fontSize: "12.5px",
+                          lineHeight: "140%",
                           color: "#64748B",
-                          whiteSpace: "nowrap",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          marginTop: "2px",
+                          marginTop: "3px",
+                          overflowWrap: "anywhere",
                         }}
                       >
                         {item.subtitle}
@@ -388,7 +575,8 @@ export function PlaceAutocompleteInput({
               Searching locations...
             </div>
           )}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
