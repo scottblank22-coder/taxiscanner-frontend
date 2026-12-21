@@ -8,6 +8,7 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { navLinks } from "@/lib/data";
 import { authClient } from "@/lib/auth-client";
+import { isContactLink, openContactModal } from "@/lib/contact";
 
 export function Navbar() {
   const router = useRouter();
@@ -104,7 +105,13 @@ export function Navbar() {
             <motion.a
               key={link.label}
               href={link.href}
-              onClick={() => setActive(link.label)}
+              onClick={(event) => {
+                setActive(link.label);
+                if (isContactLink(link.label)) {
+                  event.preventDefault();
+                  openContactModal();
+                }
+              }}
               className="relative text-[12px] lg:text-[14px] xxl:text-[18px]"
               whileHover={{ y: -1 }}
               style={{
@@ -375,9 +382,13 @@ export function Navbar() {
                 <a
                   key={link.label}
                   href={link.href}
-                  onClick={() => {
+                  onClick={(event) => {
                     setActive(link.label);
                     setOpen(false);
+                    if (isContactLink(link.label)) {
+                      event.preventDefault();
+                      openContactModal();
+                    }
                   }}
                   style={{
                     fontWeight: 700,

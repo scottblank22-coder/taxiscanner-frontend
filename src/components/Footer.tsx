@@ -6,25 +6,19 @@ import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { footerColumns } from "@/lib/data";
+import { isContactLink, openContactModal, socialLinks } from "@/lib/contact";
 
-const socials = [
-  {
-    label: "Facebook",
-    path: "M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z",
-  },
-  {
-    label: "X",
-    path: "M4 4l7.5 9L4 20h2.2l6-6.8L17.5 20H20l-7.7-9.2L19.8 4H17.6l-5.6 6.3L6.5 4H4z",
-  },
-  {
-    label: "Instagram",
-    path: "M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm5 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm5.2-.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z",
-  },
-  {
-    label: "LinkedIn",
-    path: "M6.5 9H3v12h3.5V9zM4.8 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM21 13.4c0-3.1-1.7-4.5-3.9-4.5-1.8 0-2.6 1-3.1 1.7V9H10.5v12H14v-6.5c0-1.7.3-3.4 2.5-3.4s2.5 1.9 2.5 3.5V21H22v-7.6z",
-  },
-];
+const socialPaths: Record<(typeof socialLinks)[number]["label"], string> = {
+  Facebook: "M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z",
+  X: "M4 4l7.5 9L4 20h2.2l6-6.8L17.5 20H20l-7.7-9.2L19.8 4H17.6l-5.6 6.3L6.5 4H4z",
+  Instagram:
+    "M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm5 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm5.2-.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z",
+};
+
+const socials = socialLinks.map((social) => ({
+  ...social,
+  path: socialPaths[social.label],
+}));
 
 export function Footer() {
   const [email, setEmail] = useState("");
@@ -53,7 +47,9 @@ export function Footer() {
             {socials.map((social) => (
               <motion.a
                 key={social.label}
-                href="#"
+                href={social.href}
+                target="_blank"
+                rel="noopener noreferrer"
                 whileHover={{ scale: 1.12, backgroundColor: "#197DF1" }}
                 whileTap={{ scale: 0.95 }}
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors"
@@ -82,7 +78,12 @@ export function Footer() {
               {column.links.map((link) => (
                 <li key={link}>
                   <a
-                    href="#"
+                    href={isContactLink(link) ? "#contact" : "#"}
+                    onClick={(event) => {
+                      if (!isContactLink(link)) return;
+                      event.preventDefault();
+                      openContactModal();
+                    }}
                     className="text-sm text-white/70 transition hover:text-white"
                   >
                     {link}

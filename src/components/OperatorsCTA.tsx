@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { operatorBenefits } from "@/lib/data";
+import { openPartnerModal } from "@/lib/partner";
 
 export function OperatorsCTA() {
   return (
@@ -53,7 +54,11 @@ export function OperatorsCTA() {
 
             <div className="mt-8 flex flex-wrap gap-3">
               <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
-                <Button size="lg" className="shadow-lg shadow-blue-500/25">
+                <Button
+                  size="lg"
+                  className="shadow-lg shadow-blue-500/25"
+                  onClick={openPartnerModal}
+                >
                   Become a Partner
                   <ArrowRight className="h-4 w-4" />
                 </Button>
