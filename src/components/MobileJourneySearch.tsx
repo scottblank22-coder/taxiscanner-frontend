@@ -66,7 +66,7 @@ export function MobileJourneySearch({
   const [recentPlaces, setRecentPlaces] = useState<RecentPlace[]>([]);
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [loading, setLoading] = useState(false);
-  const [viewport, setViewport] = useState({ top: 0, height: 0 });
+  const [viewport, setViewport] = useState({ top: 0, left: 0, width: 0, height: 0 });
 
   const query = (activeField === "pickup" ? pickup : dropoff).trim();
   const showingRecents = query.length < 2;
@@ -99,6 +99,8 @@ export function MobileJourneySearch({
       const view = window.visualViewport;
       setViewport({
         top: view?.offsetTop ?? 0,
+        left: view?.offsetLeft ?? 0,
+        width: view?.width ?? window.innerWidth,
         height: view?.height ?? window.innerHeight,
       });
     };
@@ -217,14 +219,19 @@ export function MobileJourneySearch({
       aria-label="Choose journey locations"
       style={{
         position: "fixed",
-        left: 0,
-        right: 0,
+        left: viewport.left,
         top: viewport.top,
+        width: viewport.width || "100%",
+        maxWidth: "100%",
         height: viewport.height || "100dvh",
         zIndex: 90,
         background: "#FFFFFF",
         display: "flex",
         flexDirection: "column",
+        overflow: "hidden",
+        boxSizing: "border-box",
+        paddingTop: "env(safe-area-inset-top)",
+        paddingBottom: "env(safe-area-inset-bottom)",
         fontFamily: FONT,
       }}
     >
@@ -233,6 +240,9 @@ export function MobileJourneySearch({
           display: "flex",
           alignItems: "center",
           gap: "8px",
+          width: "100%",
+          minWidth: 0,
+          boxSizing: "border-box",
           padding: "10px 12px 8px",
         }}
       >
@@ -243,6 +253,7 @@ export function MobileJourneySearch({
           style={{
             width: "40px",
             height: "40px",
+            flexShrink: 0,
             border: "none",
             background: "transparent",
             display: "flex",
@@ -256,11 +267,15 @@ export function MobileJourneySearch({
         <div
           style={{
             flex: 1,
+            minWidth: 0,
+            maxWidth: "100%",
             border: "2px solid #111111",
             borderRadius: "16px",
             padding: "4px 8px 4px 12px",
             background: "#FFFFFF",
             position: "relative",
+            overflow: "hidden",
+            boxSizing: "border-box",
           }}
         >
           <span
@@ -300,7 +315,7 @@ export function MobileJourneySearch({
         </div>
       </div>
 
-      <div style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
+      <div style={{ flex: 1, minWidth: 0, width: "100%", overflowX: "hidden", overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
         {showingRecents && items.length === 0 ? (
           <p style={emptyStyle}>Recent searches will appear here.</p>
         ) : null}
@@ -326,14 +341,18 @@ export function MobileJourneySearch({
             }}
             style={{
               width: "100%",
+              maxWidth: "100%",
+              minWidth: 0,
               border: "none",
               borderBottom: "1px solid #F1F5F9",
               background: "#FFFFFF",
               display: "flex",
               alignItems: "flex-start",
               gap: "14px",
-              padding: "14px 20px",
+              padding: "14px 16px",
               textAlign: "left",
+              boxSizing: "border-box",
+              overflow: "hidden",
             }}
           >
             <span style={{ marginTop: "2px", color: "#4B5563", flexShrink: 0 }}>
@@ -402,7 +421,7 @@ function FieldRow({
   onClear: () => void;
 }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: "10px", minHeight: "46px" }}>
+    <div style={{ display: "flex", alignItems: "center", gap: "10px", minHeight: "46px", width: "100%", minWidth: 0, overflow: "hidden" }}>
       <span
         aria-hidden="true"
         style={{
@@ -432,7 +451,9 @@ function FieldRow({
         onChange={(event) => onChange(event.target.value)}
         style={{
           flex: 1,
+          width: "100%",
           minWidth: 0,
+          maxWidth: "100%",
           border: "none",
           outline: "none",
           background: "transparent",
@@ -441,6 +462,8 @@ function FieldRow({
           fontWeight: active ? 600 : 500,
           color: "#111111",
           height: "42px",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
         }}
       />
       {value ? (
