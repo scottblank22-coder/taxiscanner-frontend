@@ -435,15 +435,74 @@ export function HeroSection({
   return (
     <section
       id="home"
+      className="hero-section"
       style={{ position: "relative", overflow: "hidden", minHeight: "900px" }}
     >
+      <style>{`
+        @media (max-width: 640px) {
+          .hero-section {
+            min-height: 0 !important;
+            background: #f4fbff;
+          }
+          .hero-media {
+            position: relative !important;
+            inset: auto !important;
+            height: 318px;
+          }
+          .hero-media::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 88px;
+            background: linear-gradient(180deg, rgba(244, 251, 255, 0) 0%, #f4fbff 100%);
+            pointer-events: none;
+          }
+          .hero-photo {
+            object-position: 100% 34% !important;
+          }
+          .hero-wash {
+            display: none !important;
+          }
+          .hero-tagline {
+            margin-top: 8px !important;
+            font-size: 12px !important;
+            line-height: 1.45 !important;
+            letter-spacing: 0.14em !important;
+            color: #1b84b4 !important;
+          }
+          .hero-title {
+            font-size: 34px !important;
+            line-height: 1.12 !important;
+            max-width: 100% !important;
+          }
+          .hero-title span {
+            color: #197df1 !important;
+          }
+          .hero-copy {
+            margin-top: 14px !important;
+            font-size: 16px !important;
+            line-height: 1.5 !important;
+            color: #1a2736 !important;
+          }
+          .hero-search {
+            margin-top: 22px !important;
+          }
+          .hero-end-space {
+            height: 28px !important;
+            background: #f4fbff;
+          }
+        }
+      `}</style>
       {/* Full-bleed background image */}
-      <div style={{ position: "absolute", inset: 0, zIndex: 0 }}>
+      <div className="hero-media" style={{ position: "absolute", inset: 0, zIndex: 0 }}>
         <Image
           src="/images/hero-graphic.png"
           alt=""
           fill
           priority
+          className="hero-photo"
           style={{ objectFit: "cover", objectPosition: "right center" }}
           sizes="100vw"
         />
@@ -452,6 +511,7 @@ export function HeroSection({
       {/* Blurry gradient backdrop behind content container */}
       <div
         aria-hidden="true"
+        className="hero-wash"
         style={{
           position: "absolute",
           inset: 0,
@@ -480,8 +540,10 @@ export function HeroSection({
         }}
         className="mx-auto w-full max-w-[1720px] px-4 sm:px-6 lg:px-[96px] xl:px-[113px]"
       >
+        <div className="hero-copy-block">
         {/* Tagline */}
         <motion.p
+          className="hero-tagline"
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
@@ -504,7 +566,7 @@ export function HeroSection({
           initial={{ opacity: 0, y: 22 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.22, ease: "easeOut" }}
-          className="text-[46px] lg:text-[72px] xxl:text-[99px]"
+          className="hero-title text-[46px] lg:text-[72px] xxl:text-[99px]"
           style={{
             fontFamily: FONT,
             fontWeight: 800,
@@ -521,6 +583,7 @@ export function HeroSection({
 
         {/* Description */}
         <motion.p
+          className="hero-copy"
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.35, ease: "easeOut" }}
@@ -540,10 +603,12 @@ export function HeroSection({
           seconds. Save time, compare your options and choose the ride that
           works for you.
         </motion.p>
+        </div>
 
         {/* Search Box */}
         <motion.div
           id="search"
+          className="hero-search"
           initial={{ opacity: 0, y: 28 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.75, delay: 0.48, ease: "easeOut" }}
@@ -973,7 +1038,7 @@ export function HeroSection({
         </motion.div>
       </div>
 
-      <div style={{ height: "60px" }} />
+      <div className="hero-end-space" style={{ height: "60px" }} />
 
       <MobileJourneySearch
         open={mobileSearchField !== null}

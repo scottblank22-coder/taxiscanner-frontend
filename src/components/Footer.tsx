@@ -6,6 +6,7 @@ import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { footerColumns } from "@/lib/data";
+import { openCareersModal } from "@/lib/careers";
 import { isContactLink, openContactModal, socialLinks } from "@/lib/contact";
 
 const socialPaths: Record<(typeof socialLinks)[number]["label"], string> = {
@@ -19,6 +20,16 @@ const socials = socialLinks.map((social) => ({
   ...social,
   path: socialPaths[social.label],
 }));
+
+const footerHrefs: Record<string, string> = {
+  About: "/#about",
+  Careers: "/careers",
+  Contact: "#contact",
+  "How it Works": "/#how-it-works",
+  "Compare Prices": "/#search",
+  "For Operators": "/#operators",
+  Reviews: "/#reviews",
+};
 
 export function Footer() {
   const [email, setEmail] = useState("");
@@ -78,8 +89,13 @@ export function Footer() {
               {column.links.map((link) => (
                 <li key={link}>
                   <a
-                    href={isContactLink(link) ? "#contact" : "#"}
+                    href={footerHrefs[link] ?? "#"}
                     onClick={(event) => {
+                      if (link === "Careers") {
+                        event.preventDefault();
+                        openCareersModal();
+                        return;
+                      }
                       if (!isContactLink(link)) return;
                       event.preventDefault();
                       openContactModal();

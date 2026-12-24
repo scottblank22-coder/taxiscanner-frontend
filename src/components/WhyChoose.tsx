@@ -145,10 +145,33 @@ export function WhyChoose() {
                 textTransform: "uppercase",
                 color: "#000000",
                 marginTop: "16px",
-                marginBottom: "46px",
+                marginBottom: "18px",
               }}
             >
               A SIMPLER WAY TO COMPARE TAXI FARES ACROSS THE UK.
+            </p>
+            <p
+              style={{
+                fontFamily: FONT,
+                fontWeight: 400,
+                fontSize: "clamp(14px, 1.05vw, 16px)",
+                lineHeight: "165%",
+                color: "rgba(0, 0, 0, 0.74)",
+                marginTop: 0,
+                marginBottom: "46px",
+                maxWidth: "640px",
+              }}
+            >
+              At TaxiScanner, we believe everyone deserves to get the best value
+              for their money. At peak times, some taxi firms prices are very
+              expensive. While same time, other taxi firms are offering low
+              prices. Our mission is to make ride hailing easier, smarter, and
+              more affordable by bringing fares from different taxi firms
+              together in one convenient place. We help users compare fares,
+              explore available options, and discover great deals without
+              spending hours searching across multiple websites. That&apos;s why
+              we&apos;ve created a simple and user-friendly platform designed to
+              save you time, money, and effort.
             </p>
           </motion.div>
 

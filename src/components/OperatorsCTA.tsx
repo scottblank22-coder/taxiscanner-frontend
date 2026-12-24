@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { operatorBenefits } from "@/lib/data";
 import { openPartnerModal } from "@/lib/partner";
+import { openLearnMore } from "@/lib/learnMore";
 
 export function OperatorsCTA() {
   return (
@@ -64,7 +65,12 @@ export function OperatorsCTA() {
                 </Button>
               </motion.div>
               <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
-                <Button size="lg" variant="outline" className="border-white/30 text-white hover:bg-white/10">
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="border-white/30 text-white hover:bg-white/10"
+                  onClick={openLearnMore}
+                >
                   Learn More
                   <ArrowRight className="h-4 w-4" />
                 </Button>
