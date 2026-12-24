@@ -33,6 +33,7 @@ export interface PlaceAutocompleteProps {
   className?: string;
   required?: boolean;
   disabled?: boolean;
+  onMobileActivate?: () => void;
 }
 
 export function PlaceAutocompleteInput({
@@ -47,7 +48,17 @@ export function PlaceAutocompleteInput({
   className = "",
   required = false,
   disabled = false,
+  onMobileActivate,
 }: PlaceAutocompleteProps) {
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 640px)");
+    const sync = () => setIsMobile(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [recentPlaces, setRecentPlaces] = useState<RecentPlace[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -325,8 +336,13 @@ export function PlaceAutocompleteInput({
               onChange(e.target.value);
               setIsOpen(true);
             }}
-            onMouseDown={() => {
+            onMouseDown={(event) => {
               window.dispatchEvent(new Event("taxiscanner:close-nav"));
+              if (isMobile && onMobileActivate) {
+                event.preventDefault();
+                onMobileActivate();
+                return;
+              }
               refreshRecents();
               if (value.trim().length >= 2 || readRecentPlaces().length > 0) {
                 setIsOpen(true);
@@ -334,6 +350,11 @@ export function PlaceAutocompleteInput({
             }}
             onFocus={() => {
               window.dispatchEvent(new Event("taxiscanner:close-nav"));
+              if (isMobile && onMobileActivate) {
+                onMobileActivate();
+                inputRef.current?.blur();
+                return;
+              }
               refreshRecents();
               if (value.trim().length >= 2 || readRecentPlaces().length > 0) {
                 setIsOpen(true);
@@ -347,6 +368,7 @@ export function PlaceAutocompleteInput({
             className={`text-[11px] lg:text-[13px] xxl:text-[16px] placeholder:text-[#94A3B8] ${className}`}
             required={required}
             disabled={disabled}
+            readOnly={Boolean(isMobile && onMobileActivate)}
             autoComplete="off"
           />
 

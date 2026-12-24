@@ -14,6 +14,7 @@ export interface PlaceSuggestion {
   city?: string | null;
   postcode?: string | null;
   country?: string | null;
+  kind?: string | null;
 }
 
 export async function GET(request: Request) {
@@ -154,6 +155,7 @@ export async function GET(request: Request) {
         city: props.city || null,
         postcode: props.postcode || null,
         country: props.country || null,
+        kind: props.osm_value || props.osm_key || null,
       });
 
       if (suggestions.length >= 7) {

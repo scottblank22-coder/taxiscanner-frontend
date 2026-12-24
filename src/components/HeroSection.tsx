@@ -8,6 +8,7 @@ import { trustItems } from "@/lib/data";
 import { Navbar } from "@/components/Navbar";
 import { CompareRequest } from "@/lib/compareApi";
 import { PlaceAutocompleteInput } from "@/components/PlaceAutocompleteInput";
+import { MobileJourneySearch } from "@/components/MobileJourneySearch";
 import { rememberRecentPlace, setRecentSearchOwner } from "@/lib/recentPlaces";
 import { authClient } from "@/lib/auth-client";
 
@@ -357,6 +358,7 @@ export function HeroSection({
   const [bookingMode, setBookingMode] = useState<"now" | "later">("now");
   const [passengers, setPassengers] = useState<number>(4);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [mobileSearchField, setMobileSearchField] = useState<"pickup" | "dropoff" | null>(null);
   const { data: session, isPending } = authClient.useSession();
 
   useEffect(() => {
@@ -581,6 +583,7 @@ export function HeroSection({
                     inputBoxStyle={inputBox}
                     required
                     disabled={comparing}
+                    onMobileActivate={() => setMobileSearchField("pickup")}
                   />
 
                   {/* Drop-off Location */}
@@ -598,6 +601,7 @@ export function HeroSection({
                     inputBoxStyle={inputBox}
                     required
                     disabled={comparing}
+                    onMobileActivate={() => setMobileSearchField("dropoff")}
                   />
 
                   {/* Booking Mode options (Book Now / Book Later) */}
@@ -708,6 +712,7 @@ export function HeroSection({
                     inputBoxStyle={inputBox}
                     required
                     disabled={comparing}
+                    onMobileActivate={() => setMobileSearchField("pickup")}
                   />
 
                   {/* Drop-off Location */}
@@ -725,6 +730,7 @@ export function HeroSection({
                     inputBoxStyle={inputBox}
                     required
                     disabled={comparing}
+                    onMobileActivate={() => setMobileSearchField("dropoff")}
                   />
 
                   {/* Booking Mode Checkboxes */}
@@ -968,6 +974,26 @@ export function HeroSection({
       </div>
 
       <div style={{ height: "60px" }} />
+
+      <MobileJourneySearch
+        open={mobileSearchField !== null}
+        activeField={mobileSearchField ?? "pickup"}
+        pickup={pickup}
+        dropoff={dropoff}
+        disabled={comparing}
+        onActiveFieldChange={setMobileSearchField}
+        onPickupChange={(value) => {
+          setPickup(value);
+          if (!value) setPickupCoords(null);
+        }}
+        onDropoffChange={(value) => {
+          setDropoff(value);
+          if (!value) setDropoffCoords(null);
+        }}
+        onPickupCoords={setPickupCoords}
+        onDropoffCoords={setDropoffCoords}
+        onClose={() => setMobileSearchField(null)}
+      />
     </section>
   );
 }
