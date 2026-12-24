@@ -62,6 +62,7 @@ export function PlaceAutocompleteInput({
   const inputRef = useRef<HTMLInputElement>(null);
   const activeFetchAbortRef = useRef<AbortController | null>(null);
   const [menuStyle, setMenuStyle] = useState<React.CSSProperties | null>(null);
+  const [mobileMenu, setMobileMenu] = useState(false);
   const menuOpen =
     isOpen && (showingRecents ? recentPlaces.length > 0 : value.trim().length >= 2);
 
@@ -83,12 +84,37 @@ export function PlaceAutocompleteInput({
   useLayoutEffect(() => {
     if (!menuOpen) {
       setMenuStyle(null);
+      setMobileMenu(false);
       return;
     }
 
     const updatePosition = () => {
       const anchor = inputBoxRef.current;
       if (!anchor) return;
+
+      const mobile = window.innerWidth <= 640;
+      setMobileMenu(mobile);
+
+      if (mobile) {
+        const viewport = window.visualViewport;
+        const viewTop = viewport?.offsetTop ?? 0;
+        const viewHeight = viewport?.height ?? window.innerHeight;
+        const viewBottom = viewTop + viewHeight;
+        const rect = anchor.getBoundingClientRect();
+        const top = Math.min(Math.max(rect.bottom + 4, viewTop), viewBottom - 140);
+        const sheetHeight = Math.max(160, viewBottom - top);
+        setMenuStyle({
+          position: "fixed",
+          left: 0,
+          width: "100%",
+          top,
+          height: sheetHeight,
+          maxHeight: sheetHeight,
+          zIndex: 400,
+        });
+        return;
+      }
+
       const rect = anchor.getBoundingClientRect();
       const width = Math.min(Math.max(rect.width, 280), window.innerWidth - 24);
       const left = Math.min(Math.max(12, rect.left), window.innerWidth - width - 12);
@@ -110,11 +136,27 @@ export function PlaceAutocompleteInput({
     updatePosition();
     window.addEventListener("resize", updatePosition);
     window.addEventListener("scroll", updatePosition, true);
+    window.visualViewport?.addEventListener("resize", updatePosition);
+    window.visualViewport?.addEventListener("scroll", updatePosition);
     return () => {
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition, true);
+      window.visualViewport?.removeEventListener("resize", updatePosition);
+      window.visualViewport?.removeEventListener("scroll", updatePosition);
     };
   }, [menuOpen, recentPlaces.length, suggestions.length, value]);
+
+  useEffect(() => {
+    if (!menuOpen || window.innerWidth > 640) return;
+    const anchor = inputBoxRef.current;
+    if (!anchor) return;
+    const field = containerRef.current ?? anchor;
+    const rect = field.getBoundingClientRect();
+    const targetTop = 116;
+    if (rect.top > targetTop + 12 || rect.top < 108) {
+      window.scrollBy({ top: rect.top - targetTop, behavior: "smooth" });
+    }
+  }, [menuOpen]);
 
   // Fetch suggestions with debouncing
   useEffect(() => {
@@ -358,12 +400,14 @@ export function PlaceAutocompleteInput({
           style={{
             ...menuStyle,
             background: "#FFFFFF",
-            borderRadius: "14px",
-            boxShadow:
-              "0 18px 40px -12px rgba(15, 23, 42, 0.28), 0 6px 16px -8px rgba(15, 23, 42, 0.16)",
-            border: "1px solid #E2E8F0",
+            borderRadius: mobileMenu ? "0" : "14px",
+            boxShadow: mobileMenu
+              ? "0 -1px 0 #E5E7EB"
+              : "0 18px 40px -12px rgba(15, 23, 42, 0.28), 0 6px 16px -8px rgba(15, 23, 42, 0.16)",
+            border: mobileMenu ? "none" : "1px solid #E2E8F0",
             overflowY: "auto",
-            padding: "8px 0",
+            WebkitOverflowScrolling: "touch",
+            padding: mobileMenu ? "0" : "8px 0",
             fontFamily: FONT,
           }}
         >
@@ -374,7 +418,7 @@ export function PlaceAutocompleteInput({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
-                  padding: "6px 16px 8px",
+                  padding: mobileMenu ? "12px 20px 8px" : "6px 16px 8px",
                 }}
               >
                 <span
@@ -415,34 +459,35 @@ export function PlaceAutocompleteInput({
                   <div
                     key={`${item.fullAddress}-${item.savedAt}`}
                     onMouseEnter={() => setHighlightedIndex(index)}
-                    onMouseDown={(e) => {
+                    onPointerDown={(e) => {
                       e.preventDefault();
                       handleSelect(item);
                     }}
                     style={{
-                      padding: "11px 16px",
+                      padding: mobileMenu ? "14px 20px" : "11px 16px",
                       cursor: "pointer",
                       background: isHighlighted ? "#F0F7FF" : "transparent",
                       display: "flex",
                       alignItems: "flex-start",
-                      gap: "12px",
+                      gap: mobileMenu ? "14px" : "12px",
+                      borderBottom: mobileMenu ? "1px solid #F1F5F9" : "none",
                     }}
                   >
                     <div
                       style={{
                         marginTop: "2px",
                         flexShrink: 0,
-                        width: "28px",
-                        height: "28px",
-                        borderRadius: "8px",
-                        background: isHighlighted ? "#E0F0FE" : "#F1F5F9",
+                        width: mobileMenu ? "22px" : "28px",
+                        height: mobileMenu ? "22px" : "28px",
+                        borderRadius: mobileMenu ? "0" : "8px",
+                        background: mobileMenu ? "transparent" : isHighlighted ? "#E0F0FE" : "#F1F5F9",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
                       }}
                     >
                       <Clock3
-                        size={14}
+                        size={mobileMenu ? 18 : 14}
                         color={isHighlighted ? "#197DF1" : "#64748B"}
                       />
                     </div>
@@ -450,10 +495,13 @@ export function PlaceAutocompleteInput({
                       <div
                         style={{
                           fontWeight: 700,
-                          fontSize: "14px",
+                          fontSize: mobileMenu ? "16px" : "14px",
                           lineHeight: "135%",
                           color: "#0F172A",
-                          overflowWrap: "anywhere",
+                          overflow: mobileMenu ? "hidden" : undefined,
+                          textOverflow: mobileMenu ? "ellipsis" : undefined,
+                          whiteSpace: mobileMenu ? "nowrap" : undefined,
+                          overflowWrap: mobileMenu ? undefined : "anywhere",
                         }}
                       >
                         {item.name}
@@ -462,11 +510,14 @@ export function PlaceAutocompleteInput({
                         <div
                           style={{
                             fontWeight: 400,
-                            fontSize: "12.5px",
+                            fontSize: mobileMenu ? "13.5px" : "12.5px",
                             lineHeight: "140%",
                             color: "#64748B",
                             marginTop: "3px",
-                            overflowWrap: "anywhere",
+                            overflow: mobileMenu ? "hidden" : undefined,
+                            textOverflow: mobileMenu ? "ellipsis" : undefined,
+                            whiteSpace: mobileMenu ? "nowrap" : undefined,
+                            overflowWrap: mobileMenu ? undefined : "anywhere",
                           }}
                         >
                           {item.subtitle || item.fullAddress}
@@ -484,17 +535,18 @@ export function PlaceAutocompleteInput({
                 <div
                   key={`${item.fullAddress}-${index}`}
                   onMouseEnter={() => setHighlightedIndex(index)}
-                  onMouseDown={(e) => {
+                  onPointerDown={(e) => {
                     e.preventDefault();
                     handleSelect(item);
                   }}
                   style={{
-                    padding: "11px 16px",
+                    padding: mobileMenu ? "14px 20px" : "11px 16px",
                     cursor: "pointer",
                     background: isHighlighted ? "#F0F7FF" : "transparent",
                     display: "flex",
                     alignItems: "flex-start",
-                    gap: "12px",
+                    gap: mobileMenu ? "14px" : "12px",
+                    borderBottom: mobileMenu ? "1px solid #F1F5F9" : "none",
                     transition: "background 0.15s ease",
                   }}
                 >
@@ -502,17 +554,17 @@ export function PlaceAutocompleteInput({
                     style={{
                       marginTop: "2px",
                       flexShrink: 0,
-                      width: "28px",
-                      height: "28px",
-                      borderRadius: "8px",
-                      background: isHighlighted ? "#E0F0FE" : "#F1F5F9",
+                      width: mobileMenu ? "22px" : "28px",
+                      height: mobileMenu ? "22px" : "28px",
+                      borderRadius: mobileMenu ? "0" : "8px",
+                      background: mobileMenu ? "transparent" : isHighlighted ? "#E0F0FE" : "#F1F5F9",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
                     }}
                   >
                     <MapPin
-                      size={14}
+                      size={mobileMenu ? 18 : 14}
                       color={isHighlighted ? "#197DF1" : "#64748B"}
                     />
                   </div>
@@ -520,10 +572,13 @@ export function PlaceAutocompleteInput({
                     <div
                       style={{
                         fontWeight: 700,
-                        fontSize: "14px",
+                        fontSize: mobileMenu ? "16px" : "14px",
                         lineHeight: "135%",
                         color: "#0F172A",
-                        overflowWrap: "anywhere",
+                        overflow: mobileMenu ? "hidden" : undefined,
+                        textOverflow: mobileMenu ? "ellipsis" : undefined,
+                        whiteSpace: mobileMenu ? "nowrap" : undefined,
+                        overflowWrap: mobileMenu ? undefined : "anywhere",
                       }}
                     >
                       {item.name}
@@ -532,11 +587,14 @@ export function PlaceAutocompleteInput({
                       <div
                         style={{
                           fontWeight: 400,
-                          fontSize: "12.5px",
+                          fontSize: mobileMenu ? "13.5px" : "12.5px",
                           lineHeight: "140%",
                           color: "#64748B",
                           marginTop: "3px",
-                          overflowWrap: "anywhere",
+                          overflow: mobileMenu ? "hidden" : undefined,
+                          textOverflow: mobileMenu ? "ellipsis" : undefined,
+                          whiteSpace: mobileMenu ? "nowrap" : undefined,
+                          overflowWrap: mobileMenu ? undefined : "anywhere",
                         }}
                       >
                         {item.subtitle}
